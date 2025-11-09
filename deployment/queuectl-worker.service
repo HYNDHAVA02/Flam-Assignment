@@ -1,0 +1,47 @@
+[Unit]
+Description=QueueCTL Worker - Job Queue Processing Service
+After=network-online.target
+Wants=network-online.target
+Documentation=https://github.com/user/queuectl
+
+[Service]
+Type=simple
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/opt/queuectl
+
+# Environment variables for worker configuration
+Environment="QUEUECTL_QUEUE_URL="
+Environment="QUEUECTL_TABLE_NAME=queuectl-jobs"
+Environment="QUEUECTL_LOG_GROUP=/queuectl/workers"
+
+# Use Python module execution
+ExecStart=/usr/bin/python3 -m queuectl.worker.worker
+
+# Restart configuration
+Restart=always
+RestartSec=10
+StartLimitInterval=300
+StartLimitBurst=5
+
+# Graceful shutdown configuration
+# Send SIGTERM for graceful shutdown, wait 60s, then SIGKILL
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+# Logging configuration - send to systemd journal
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=queuectl-worker
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+
+# Resource limits
+LimitNOFILE=65536
+TasksMax=4096
+
+[Install]
+WantedBy=multi-user.target
